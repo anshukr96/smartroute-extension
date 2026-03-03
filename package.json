@@ -144,7 +144,7 @@
       "explorer/context": [
         {
           "command": "smartroute.pinFile",
-          "when": "\\!explorerResourceIsFolder",
+          "when": "!explorerResourceIsFolder",
           "group": "smartroute@1"
         }
       ],
