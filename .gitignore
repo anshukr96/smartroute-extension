@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.smartroute/usage.db
+.smartroute/prompt-knowledge-base.json
+*.vsix

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Input nodes (left) -->
+  <circle cx="2.5" cy="4"  r="1"   fill="currentColor"/>
+  <circle cx="2.5" cy="8"  r="1"   fill="currentColor"/>
+  <circle cx="2.5" cy="12" r="1"   fill="currentColor"/>
+  <!-- Lines connecting inputs to hub -->
+  <line x1="3.5" y1="4"  x2="7" y2="8" stroke="currentColor" stroke-width="0.7"/>
+  <line x1="3.5" y1="8"  x2="7" y2="8" stroke="currentColor" stroke-width="0.7"/>
+  <line x1="3.5" y1="12" x2="7" y2="8" stroke="currentColor" stroke-width="0.7"/>
+  <!-- Output line -->
+  <line x1="9.2" y1="8" x2="12.5" y2="8" stroke="currentColor" stroke-width="0.9"/>
+  <!-- Output node -->
+  <circle cx="13.5" cy="8" r="1.2" fill="currentColor"/>
+  <!-- Lightning bolt (routing hub) -->
+  <path d="M9 4.5 L7 8.2 h1.8 L7.2 11.5 L10.5 7.4 H8.6 Z" fill="currentColor"/>
+</svg>

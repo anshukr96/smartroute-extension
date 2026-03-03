@@ -1,0 +1,162 @@
+{
+  "name": "smartroute",
+  "displayName": "SmartRoute – AI Token Optimizer",
+  "description": "Intelligent AI dispatch layer for VS Code: routes prompts to the cheapest capable model, compresses context, and surfaces real-time cost savings — targeting 40–60% token spend reduction.",
+  "version": "0.1.1",
+  "publisher": "anshu-agi",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anshu-agi/smartroute"
+  },
+  "bugs": {
+    "url": "https://github.com/anshu-agi/smartroute/issues"
+  },
+  "homepage": "https://github.com/anshu-agi/smartroute#readme",
+  "galleryBanner": {
+    "color": "#0D1B2A",
+    "theme": "dark"
+  },
+  "qna": "marketplace",
+  "keywords": [
+    "ai",
+    "llm",
+    "token optimization",
+    "claude",
+    "openai",
+    "gemini",
+    "anthropic",
+    "smart routing",
+    "cost savings",
+    "code assistant",
+    "chat",
+    "multi-model",
+    "context compression",
+    "productivity"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "smartroute.openChat",
+        "title": "SmartRoute: Open Chat"
+      },
+      {
+        "command": "smartroute.openDashboard",
+        "title": "SmartRoute: Open Dashboard"
+      },
+      {
+        "command": "smartroute.openAdmin",
+        "title": "SmartRoute: Admin Settings"
+      },
+      {
+        "command": "smartroute.refreshKB",
+        "title": "SmartRoute: Refresh Prompt Knowledge Base"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "smartroute-bar",
+          "title": "SmartRoute",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "smartroute-bar": [
+        {
+          "type": "webview",
+          "id": "smartroute.chatView",
+          "name": "Chat"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SmartRoute",
+      "properties": {
+        "smartroute.defaultProvider": {
+          "type": "string",
+          "enum": [
+            "anthropic",
+            "openai",
+            "google",
+            "openrouter"
+          ],
+          "default": "anthropic",
+          "description": "Default LLM provider when routing has equal confidence."
+        },
+        "smartroute.compressionEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Strip code comments and normalize whitespace before sending context to models."
+        },
+        "smartroute.dailyTokenBudget": {
+          "type": "number",
+          "default": 500000,
+          "description": "Daily token budget per developer. 0 = unlimited."
+        },
+        "smartroute.telemetryEndpoint": {
+          "type": "string",
+          "default": "",
+          "description": "Optional org-level endpoint for anonymized aggregate telemetry."
+        },
+        "smartroute.researchAgentEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow the System Prompt Engineer to fetch live documentation for prompt best-practices."
+        },
+        "smartroute.routingOverrides": {
+          "type": "object",
+          "default": {},
+          "description": "Pin specific task types to specific models. E.g. { \"architecture\": \"claude-opus-4-6\" }"
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "smartroute.openChat",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --minify",
+    "dev": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap --watch",
+    "compile": "tsc --noEmit",
+    "lint": "eslint src --ext ts",
+    "package": "vsce package",
+    "publish": "vsce publish"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.7.2",
+    "@types/node": "^20.0.0",
+    "@types/node-fetch": "^2.6.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.7.1",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.36.0",
+    "@google/generative-ai": "^0.24.1",
+    "cheerio": "^1.0.0-rc.12",
+    "node-fetch": "^2.7.0",
+    "openai": "^4.28.0",
+    "sql.js": "^1.14.0"
+  }
+}
