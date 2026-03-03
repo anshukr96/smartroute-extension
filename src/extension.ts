@@ -8,9 +8,10 @@ import { UsageLoggerAgent }   from './agents/usageLogger';
 import { FeedbackAgent }      from './agents/feedbackAgent';
 import { OrchestratorAgent }  from './agents/orchestrator';
 
-import { ChatPanel }      from './ui/chatPanel';
-import { DashboardPanel } from './ui/dashboard';
-import { AdminPanel }     from './ui/adminPanel';
+import { ChatPanel }          from './ui/chatPanel';
+import { DashboardPanel }     from './ui/dashboard';
+import { AdminPanel }         from './ui/adminPanel';
+import { PinnedFilesManager } from './ui/pinnedFiles';
 
 // ─── Activation ───────────────────────────────────────────────────────────────
 
@@ -34,8 +35,11 @@ export function activate(ctx: vscode.ExtensionContext): void {
     router
   );
 
+  // ── Pinned files — per-workspace state ──────────────────────────────────────
+  const pinnedFiles = new PinnedFilesManager(ctx.workspaceState);
+
   // ── Wire up UI panels ───────────────────────────────────────────────────────
-  const chatPanel      = new ChatPanel(ctx, orchestrator);
+  const chatPanel      = new ChatPanel(ctx, orchestrator, pinnedFiles);
   const dashboardPanel = new DashboardPanel(ctx, usageLogger);
   const adminPanel     = new AdminPanel(ctx, router, promptEngineer, orchestrator);
 
@@ -50,6 +54,42 @@ export function activate(ctx: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('smartroute.openDashboard', () => dashboardPanel.show()),
     vscode.commands.registerCommand('smartroute.openAdmin',     () => adminPanel.show()),
     vscode.commands.registerCommand('smartroute.refreshKB',     () => promptEngineer.forceRefresh()),
+
+    // Pin file: called from command palette or Explorer context menu.
+    // When invoked from Explorer, the first arg is the file URI.
+    vscode.commands.registerCommand('smartroute.pinFile', (uri?: vscode.Uri) => {
+      const filePath = uri?.fsPath ?? vscode.window.activeTextEditor?.document.uri.fsPath;
+      if (!filePath) {
+        vscode.window.showWarningMessage('SmartRoute: No file selected or open in the editor.');
+        return;
+      }
+      pinnedFiles.pin(filePath);
+      chatPanel.sendPinnedFilesUpdate();
+      vscode.window.showInformationMessage(`SmartRoute: Pinned ${filePath.split('/').pop()}`);
+    }),
+
+    // Unpin file: opens a QuickPick list of pinned files to remove.
+    vscode.commands.registerCommand('smartroute.unpinFile', async () => {
+      const pins = pinnedFiles.get();
+      if (pins.length === 0) {
+        vscode.window.showInformationMessage('SmartRoute: No files are currently pinned.');
+        return;
+      }
+      const items = pins.map(p => ({
+        label: p.split('/').pop() ?? p,
+        description: p,
+        filePath: p,
+      }));
+      const selected = await vscode.window.showQuickPick(items, {
+        placeHolder: 'Select a file to unpin',
+        matchOnDescription: true,
+      });
+      if (selected) {
+        pinnedFiles.unpin(selected.filePath);
+        chatPanel.sendPinnedFilesUpdate();
+        vscode.window.showInformationMessage(`SmartRoute: Unpinned ${selected.label}`);
+      }
+    }),
   );
 
   // ── Cleanup ─────────────────────────────────────────────────────────────────

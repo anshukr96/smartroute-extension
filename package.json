@@ -1,7 +1,7 @@
 {
   "name": "smartroute",
-  "displayName": "SmartRoute – AI Token Optimizer",
-  "description": "Intelligent AI dispatch layer for VS Code: routes prompts to the cheapest capable model, compresses context, and surfaces real-time cost savings — targeting 40–60% token spend reduction.",
+  "displayName": "SmartRoute \u2013 AI Token Optimizer",
+  "description": "Intelligent AI dispatch layer for VS Code: routes prompts to the cheapest capable model, compresses context, and surfaces real-time cost savings \u2014 targeting 40\u201360% token spend reduction.",
   "version": "0.1.1",
   "publisher": "anshu-agi",
   "license": "MIT",
@@ -64,6 +64,14 @@
       {
         "command": "smartroute.refreshKB",
         "title": "SmartRoute: Refresh Prompt Knowledge Base"
+      },
+      {
+        "command": "smartroute.pinFile",
+        "title": "SmartRoute: Pin File for Context"
+      },
+      {
+        "command": "smartroute.unpinFile",
+        "title": "SmartRoute: Unpin File"
       }
     ],
     "viewsContainers": {
@@ -131,7 +139,22 @@
         "key": "ctrl+shift+a",
         "mac": "cmd+shift+a"
       }
-    ]
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "smartroute.pinFile",
+          "when": "\\!explorerResourceIsFolder",
+          "group": "smartroute@1"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "smartroute.pinFile",
+          "group": "smartroute@1"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run build",

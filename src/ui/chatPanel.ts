@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { OrchestratorAgent, PromptRequest, ResponseSummary } from '../agents/orchestrator';
 import { TaskType, ComplexityTier } from '../utils/types';
+import { PinnedFilesManager } from './pinnedFiles';
 
 // ─── Chat Panel ───────────────────────────────────────────────────────────────
 //
@@ -22,11 +23,15 @@ export class ChatPanel implements vscode.WebviewViewProvider {
   private lastUsageRecordId = -1;
   private lastTier: ComplexityTier = 2;
   private lastRequest: PromptRequest | null = null;
+  private pinnedFiles: PinnedFilesManager;
 
   constructor(
     private readonly ctx: vscode.ExtensionContext,
-    private readonly orchestrator: OrchestratorAgent
-  ) {}
+    private readonly orchestrator: OrchestratorAgent,
+    pinnedFiles: PinnedFilesManager
+  ) {
+    this.pinnedFiles = pinnedFiles;
+  }
 
   // ── WebviewViewProvider (sidebar) ─────────────────────────────────────────
 
@@ -45,6 +50,9 @@ export class ChatPanel implements vscode.WebviewViewProvider {
     webviewView.webview.html = this.buildHtml();
     webviewView.webview.onDidReceiveMessage(this.handleMessage.bind(this), undefined, this.ctx.subscriptions);
     webviewView.onDidDispose(() => { this.view = undefined; }, undefined, this.ctx.subscriptions);
+
+    // Populate the pinned files tray on first load
+    this.sendPinnedFilesUpdate();
   }
 
   // ── Lifecycle ────────────────────────────────────────────────────────────────
@@ -70,11 +78,14 @@ export class ChatPanel implements vscode.WebviewViewProvider {
     this.panel.webview.html = this.buildHtml();
     this.panel.webview.onDidReceiveMessage(this.handleMessage.bind(this), undefined, this.ctx.subscriptions);
     this.panel.onDidDispose(() => { this.panel = undefined; }, undefined, this.ctx.subscriptions);
+
+    // Populate the pinned files tray on first load
+    this.sendPinnedFilesUpdate();
   }
 
   // ── Message Handler ──────────────────────────────────────────────────────────
 
-  private async handleMessage(msg: { type: string; payload: unknown }): Promise<void> {
+  private async handleMessage(msg: { type: string; payload?: unknown }): Promise<void> {
     switch (msg.type) {
       case 'sendMessage': {
         const { text } = msg.payload as { text: string };
@@ -95,7 +106,28 @@ export class ChatPanel implements vscode.WebviewViewProvider {
         this.post({ type: 'sessionReset' });
         break;
       }
+      case 'pinCurrentFile': {
+        const editor = vscode.window.activeTextEditor;
+        if (editor) {
+          this.pinnedFiles.pin(editor.document.uri.fsPath);
+          this.sendPinnedFilesUpdate();
+        } else {
+          vscode.window.showWarningMessage('SmartRoute: No file is currently open in the editor.');
+        }
+        break;
+      }
+      case 'unpinFile': {
+        const { path: filePath } = msg.payload as { path: string };
+        this.pinnedFiles.unpin(filePath);
+        this.sendPinnedFilesUpdate();
+        break;
+      }
     }
+  }
+
+  /** Broadcast the current pinned files list to the webview. */
+  sendPinnedFilesUpdate(): void {
+    this.post({ type: 'pinnedFilesUpdated', payload: { files: this.pinnedFiles.get() } });
   }
 
   private async handleUserMessage(text: string): Promise<void> {
@@ -214,13 +246,29 @@ export class ChatPanel implements vscode.WebviewViewProvider {
 
   private async collectActiveFiles(): Promise<Array<{ id: string; content: string }>> {
     const files: Array<{ id: string; content: string }> = [];
+    const seen = new Set<string>();
+
+    // Always include pinned files first
+    for (const filePath of this.pinnedFiles.get()) {
+      try {
+        const uri = vscode.Uri.file(filePath);
+        const doc = await vscode.workspace.openTextDocument(uri);
+        files.push({ id: filePath, content: doc.getText() });
+        seen.add(filePath);
+      } catch {
+        // File may have been deleted — skip silently
+      }
+    }
+
+    // Add active editor file if not already included
     const editor = vscode.window.activeTextEditor;
-    if (editor) {
+    if (editor && !seen.has(editor.document.uri.fsPath)) {
       files.push({
         id:      editor.document.uri.fsPath,
         content: editor.document.getText(),
       });
     }
+
     return files;
   }
 
@@ -277,6 +325,71 @@ export class ChatPanel implements vscode.WebviewViewProvider {
       font-size: 16px; padding: 2px 4px;
     }
     .header-btn:hover { opacity: 1; }
+
+    /* ── Pinned Files Tray ── */
+    #pinnedTray {
+      display: none; /* hidden when no files pinned */
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--vscode-widget-border);
+      background: var(--vscode-sideBar-background);
+      flex-shrink: 0;
+    }
+    #pinnedTray.has-pins {
+      display: flex;
+    }
+    .pinned-label {
+      font-size: 11px;
+      opacity: 0.6;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .pinned-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+    .pin-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--vscode-badge-background);
+      color: var(--vscode-badge-foreground);
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 11px;
+      max-width: 140px;
+    }
+    .pin-chip-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pin-chip-remove {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--vscode-badge-foreground);
+      opacity: 0.7;
+      font-size: 12px;
+      padding: 0;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .pin-chip-remove:hover { opacity: 1; }
+    .pin-add-btn {
+      background: none;
+      border: 1px dashed var(--vscode-widget-border);
+      cursor: pointer;
+      color: var(--vscode-textLink-foreground);
+      font-size: 11px;
+      border-radius: 3px;
+      padding: 2px 6px;
+    }
+    .pin-add-btn:hover { background: var(--vscode-list-hoverBackground); }
 
     /* ── Messages ── */
     #messages {
@@ -401,6 +514,14 @@ export class ChatPanel implements vscode.WebviewViewProvider {
     <button class="header-btn" id="newSessionBtn" title="New Session">↺</button>
   </div>
 
+  <!-- Pinned files tray — hidden when empty, shown when has-pins class is present -->
+  <div id="pinnedTray">
+    <span class="pinned-label">Pinned</span>
+    <div class="pinned-chips" id="pinnedChips">
+      <button class="pin-add-btn" id="pinCurrentBtn" title="Pin the currently open file">+ Pin current file</button>
+    </div>
+  </div>
+
   <div id="messages"></div>
 
   <div class="input-area">
@@ -413,15 +534,56 @@ export class ChatPanel implements vscode.WebviewViewProvider {
 
   <script>
     const vscode = acquireVsCodeApi();
-    const messagesEl = document.getElementById('messages');
-    const inputEl    = document.getElementById('input');
-    const sendBtn    = document.getElementById('sendBtn');
+    const messagesEl   = document.getElementById('messages');
+    const inputEl      = document.getElementById('input');
+    const sendBtn      = document.getElementById('sendBtn');
+    const pinnedTray   = document.getElementById('pinnedTray');
+    const pinnedChips  = document.getElementById('pinnedChips');
+    const pinCurrentBtn = document.getElementById('pinCurrentBtn');
 
     let currentBubble  = null;
     let currentStatus  = null;
     let currentRecordId = -1;
     let currentTier    = 2;
     let isBusy         = false;
+
+    // ── Pinned Files ──────────────────────────────────────────────────────────
+
+    pinCurrentBtn.addEventListener('click', () => {
+      vscode.postMessage({ type: 'pinCurrentFile' });
+    });
+
+    function renderPinnedFiles(files) {
+      // Remove existing chips (all but the "pin current" button)
+      const existingChips = pinnedChips.querySelectorAll('.pin-chip');
+      existingChips.forEach(c => c.remove());
+
+      if (files.length > 0) {
+        pinnedTray.classList.add('has-pins');
+        // Insert chips before the "+ Pin current file" button
+        files.forEach(filePath => {
+          const baseName = filePath.replace(/\\\\/g, '/').split('/').pop() || filePath;
+          const chip = document.createElement('div');
+          chip.className = 'pin-chip';
+          chip.title = filePath;
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'pin-chip-name';
+          nameSpan.textContent = baseName;
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'pin-chip-remove';
+          removeBtn.title = 'Unpin ' + baseName;
+          removeBtn.textContent = 'x';
+          removeBtn.addEventListener('click', () => {
+            vscode.postMessage({ type: 'unpinFile', payload: { path: filePath } });
+          });
+          chip.appendChild(nameSpan);
+          chip.appendChild(removeBtn);
+          pinnedChips.insertBefore(chip, pinCurrentBtn);
+        });
+      } else {
+        pinnedTray.classList.remove('has-pins');
+      }
+    }
 
     // ── Send ──────────────────────────────────────────────────────────────────
 
@@ -492,6 +654,9 @@ export class ChatPanel implements vscode.WebviewViewProvider {
           break;
         case 'sessionReset':
           messagesEl.innerHTML = '';
+          break;
+        case 'pinnedFilesUpdated':
+          renderPinnedFiles(msg.payload.files);
           break;
       }
     });

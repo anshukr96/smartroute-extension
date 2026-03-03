@@ -15,9 +15,10 @@ import {
 const KB_STALE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 const SOURCES: Record<ModelProvider, string> = {
-  anthropic: 'https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview',
-  openai:    'https://platform.openai.com/docs/guides/prompt-engineering',
-  google:    'https://ai.google.dev/gemini-api/docs/prompting-strategies',
+  anthropic:  'https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview',
+  openai:     'https://platform.openai.com/docs/guides/prompt-engineering',
+  google:     'https://ai.google.dev/gemini-api/docs/prompting-strategies',
+  openrouter: 'https://openrouter.ai/docs/prompt-engineering',
 };
 
 // ─── System Prompt Engineer Agent ────────────────────────────────────────────
@@ -148,9 +149,10 @@ export class PromptEngineerAgent {
 
   private selectBestPractices(kb: KnowledgeBase, provider: ModelProvider): string {
     switch (provider) {
-      case 'anthropic': return kb.anthropicBestPractices;
-      case 'openai':    return kb.openAIBestPractices;
-      case 'google':    return kb.googleBestPractices;
+      case 'anthropic':  return kb.anthropicBestPractices;
+      case 'openai':     return kb.openAIBestPractices;
+      case 'google':     return kb.googleBestPractices;
+      case 'openrouter': return kb.anthropicBestPractices; // fallback to Anthropic guide
     }
   }
 

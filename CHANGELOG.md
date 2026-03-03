@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and 
 
 ---
 
+## [0.2.0] — 2026-03-03
+
+### Added
+
+- **Per-file context pinning** — pin any file so it is always included in every SmartRoute request, regardless of which file is open in the editor. Pinned files persist across VS Code restarts (backed by workspace state).
+  - `SmartRoute: Pin File for Context` command — pins the active editor file; also available via right-click in the Explorer and editor tab context menus.
+  - `SmartRoute: Unpin File` command — opens a QuickPick list of pinned files to remove.
+  - Pinned files tray in the chat panel — shows pinned file chips with one-click unpin (`x`) and a `+ Pin current file` button; hidden when no files are pinned.
+
+---
+
 ## [0.1.0] — 2026-02-22
 
 ### Added
@@ -53,8 +64,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and 
 
 Planned for future releases:
 
-- **[0.2.0]** Streaming responses in the chat panel
-- **[0.2.0]** Per-file context pinning (always include specific files)
 - **[0.3.0]** Team dashboard — aggregate token spend across org via telemetry endpoint
 - **[0.3.0]** Prompt caching support (Anthropic prompt caching API)
 - **[0.4.0]** JetBrains IDE plugin (IntelliJ / PyCharm)
