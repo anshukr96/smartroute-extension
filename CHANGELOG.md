@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and 
 
 ### Added
 
+#### Streaming UX
+- **Markdown rendering during streaming** — assistant responses now render as formatted HTML in real time (fenced code blocks, inline code, bold, italic, h1–h3 headers, unordered lists, links). A minimal inline renderer (~80 lines) is bundled directly in the webview script with no external dependencies.
+- **Stop generation button** — the Send button transforms into a red Stop button while a response is streaming. Clicking it aborts the in-progress request via `AbortController` and appends `[stopped]` to the partial response.
+- **"Thinking…" placeholder** — an italicised, dimmed "Thinking…" label is shown in the assistant bubble before the first token arrives, giving immediate feedback that the request is in flight.
+- **XSS-safe rendering** — all model output is HTML-escaped before markdown patterns are applied. Only `http`/`https` links are rendered as anchors; all other URL schemes are replaced with `#`.
+- **AbortSignal threading** — `PromptRequest` and `ModelCallOptions` now carry an optional `signal?: AbortSignal`. Each provider's streaming loop (`callAnthropic`, `callOpenAI`, `callOpenRouter`, `callGoogle`) checks `signal.aborted` before each iteration and exits cleanly, calling `onDone` with whatever tokens accumulated.
+
+#### Per-file context pinning
 - **Per-file context pinning** — pin any file so it is always included in every SmartRoute request, regardless of which file is open in the editor. Pinned files persist across VS Code restarts (backed by workspace state).
   - `SmartRoute: Pin File for Context` command — pins the active editor file; also available via right-click in the Explorer and editor tab context menus.
   - `SmartRoute: Unpin File` command — opens a QuickPick list of pinned files to remove.

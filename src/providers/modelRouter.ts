@@ -56,6 +56,8 @@ export interface ModelCallOptions {
   userMessage: string;
   history: ConversationTurn[];
   callbacks: StreamCallbacks;
+  /** Optional AbortSignal — checked before each streaming iteration. */
+  signal?: AbortSignal;
 }
 
 // ─── ModelRouter ─────────────────────────────────────────────────────────────
@@ -212,6 +214,7 @@ export class ModelRouter {
     });
 
     for await (const event of stream) {
+      if (opts.signal?.aborted) { break; }
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
         opts.callbacks.onToken(event.delta.text);
       }
@@ -261,6 +264,7 @@ export class ModelRouter {
     });
 
     for await (const chunk of stream) {
+      if (opts.signal?.aborted) { break; }
       const delta = chunk.choices[0]?.delta?.content;
       if (delta) { opts.callbacks.onToken(delta); }
       if (chunk.usage) {
@@ -296,6 +300,7 @@ export class ModelRouter {
     });
 
     for await (const chunk of stream) {
+      if (opts.signal?.aborted) { break; }
       const delta = chunk.choices[0]?.delta?.content;
       if (delta) { opts.callbacks.onToken(delta); }
       if (chunk.usage) {
@@ -328,6 +333,7 @@ export class ModelRouter {
     let completionTokens = 0;
 
     for await (const chunk of result.stream) {
+      if (opts.signal?.aborted) { break; }
       const text = chunk.text();
       if (text) { opts.callbacks.onToken(text); }
     }

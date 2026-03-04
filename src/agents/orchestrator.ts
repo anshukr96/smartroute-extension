@@ -26,6 +26,8 @@ export interface PromptRequest {
   projectContext: string;
   taskHint?: TaskType;
   forceRerouteTier?: ComplexityTier;
+  /** Optional AbortSignal to cancel an in-progress stream. */
+  signal?: AbortSignal;
 }
 
 export interface PromptResponse {
@@ -115,6 +117,7 @@ export class OrchestratorAgent {
       systemPrompt,
       userMessage: fullUserMessage,
       history:     assembled.history,
+      signal:      req.signal,
       callbacks: {
         onToken: (token) => { tokenCallbacks.onToken.forEach((cb) => cb(token)); },
 
